@@ -45,6 +45,7 @@ set(CRUST_PUBLIC_HEADERS
 	${CRUST_DIR_API}/crust/hash.h
 	${CRUST_DIR_API}/crust/heap.h
 	${CRUST_DIR_API}/crust/lock.h
+	${CRUST_DIR_API}/crust/mat.h
 	${CRUST_DIR_API}/crust/memory.h
 	${CRUST_DIR_API}/crust/pool.h
 	${CRUST_DIR_API}/crust/quat.h
