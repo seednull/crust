@@ -779,7 +779,7 @@ static u8 checkWidenInteger(PFN_simdUnary simd, u32 source_bits, u8 high, u8 is_
 	for (u32 i = 0; i < ITERATIONS; ++i)
 	{
 		u64 v[16];
-		u64 result[8];
+		u64 result[16];
 
 		randomLanes(source_bits, v);
 		lanesOf(simd(vectorOf(v, source_bits)), 2 * source_bits, result);
