@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- `Crust_Mat2`, `Crust_Mat3` and `Crust_Mat4` in `<crust/mat.h>`, with `crustMat2`, `crustMat3` and `crustMat4` operations for identity, multiply-add, addition and subtraction by a scalar or a matrix, multiplication by a scalar, a matrix or a vector, transpose, inverse and determinant. `<crust.h>` includes the header. Matrices are stored column-major, and `Invert` asserts a non-zero determinant.
+
 ### Changed
 
+- Documented linking Crust with `FetchContent`, which needs CMake 3.14 or newer.
 - Documented that `crustHeapCommitAlloc` takes any `offset` and `size` that fit in the staged node, not only the staged ones; the implementation already allowed it.
 
 ## 1.7.0 - 2026-10-16
