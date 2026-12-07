@@ -70,7 +70,7 @@ CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAllocAligned(const Crust_Heap 
 CRUST_APIENTRY void crustHeapCommitAlloc(Crust_Heap *heap, Crust_HeapAllocation allocation, u32 size);
 CRUST_APIENTRY Crust_HeapAllocation crustHeapAlloc(Crust_Heap *heap, u32 size);
 CRUST_APIENTRY Crust_HeapAllocation crustHeapAllocAligned(Crust_Heap *heap, u32 size, u32 alignment);
-CRUST_APIENTRY void crustHeapFree(Crust_Heap *heap, Crust_HeapAllocation allocation);
+CRUST_APIENTRY void crustHeapFreeAlloc(Crust_Heap *heap, Crust_HeapAllocation allocation);
 
 #ifdef __cplusplus
 }

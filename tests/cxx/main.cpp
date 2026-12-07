@@ -104,7 +104,7 @@ static int testContainers()
 	Crust_Heap heap = crustHeapInit(&nodes, 1024);
 	Crust_HeapAllocation allocation = crustHeapAllocAligned(&heap, 100, 64);
 	CRUST_TEST_CHECK(allocation.offset == 0);
-	crustHeapFree(&heap, allocation);
+	crustHeapFreeAlloc(&heap, allocation);
 	crustHeapNodePoolFree(allocator, &nodes);
 
 	return 0;

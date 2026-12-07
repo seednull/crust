@@ -49,12 +49,12 @@ static int testInterleavedReallocSameBinBiggerSize(void)
 	CRUST_TEST_REQUIRE(allocations[0].index != CRUST_U32_MAX);
 	CRUST_TEST_REQUIRE(allocations[1].index != CRUST_U32_MAX);
 
-	crustHeapFree(&heap, allocations[0]);
+	crustHeapFreeAlloc(&heap, allocations[0]);
 	allocations[0] = crustHeapAlloc(&heap, 6144);
 	CRUST_TEST_REQUIRE(allocations[0].index != CRUST_U32_MAX);
 
-	crustHeapFree(&heap, allocations[0]);
-	crustHeapFree(&heap, allocations[1]);
+	crustHeapFreeAlloc(&heap, allocations[0]);
+	crustHeapFreeAlloc(&heap, allocations[1]);
 
 	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
 
@@ -78,13 +78,13 @@ static int testAlignedAllocsSameAlignment(void)
 	allocations[1] = crustHeapAllocAligned(&heap, 16, 16);
 	CRUST_TEST_CHECK(allocations[1].offset == 16);
 
-	crustHeapFree(&heap, allocations[0]);
+	crustHeapFreeAlloc(&heap, allocations[0]);
 
 	allocations[0] = crustHeapAllocAligned(&heap, 16, 16);
 	CRUST_TEST_CHECK(allocations[0].offset == 0);
 
-	crustHeapFree(&heap, allocations[0]);
-	crustHeapFree(&heap, allocations[1]);
+	crustHeapFreeAlloc(&heap, allocations[0]);
+	crustHeapFreeAlloc(&heap, allocations[1]);
 
 	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
 
@@ -111,14 +111,14 @@ static int testAlignedAllocsDifferentAlignments(void)
 	allocations[2] = crustHeapAllocAligned(&heap, 32, 32);
 	CRUST_TEST_CHECK(allocations[2].offset == 32);
 
-	crustHeapFree(&heap, allocations[0]);
-	crustHeapFree(&heap, allocations[1]);
+	crustHeapFreeAlloc(&heap, allocations[0]);
+	crustHeapFreeAlloc(&heap, allocations[1]);
 
 	allocations[1] = crustHeapAllocAligned(&heap, 32, 32);
 	CRUST_TEST_CHECK(allocations[1].offset == 0);
 
-	crustHeapFree(&heap, allocations[1]);
-	crustHeapFree(&heap, allocations[2]);
+	crustHeapFreeAlloc(&heap, allocations[1]);
+	crustHeapFreeAlloc(&heap, allocations[2]);
 
 	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
 
@@ -145,14 +145,14 @@ static int testNonFitAlignedAlloc(void)
 	allocations[2] = crustHeapAlloc(&heap, 16);
 	CRUST_TEST_CHECK(allocations[2].offset == 19);
 
-	crustHeapFree(&heap, allocations[1]);
+	crustHeapFreeAlloc(&heap, allocations[1]);
 
 	allocations[1] = crustHeapAllocAligned(&heap, 16, 16);
 	CRUST_TEST_CHECK(allocations[1].offset == 48);
 
-	crustHeapFree(&heap, allocations[0]);
-	crustHeapFree(&heap, allocations[1]);
-	crustHeapFree(&heap, allocations[2]);
+	crustHeapFreeAlloc(&heap, allocations[0]);
+	crustHeapFreeAlloc(&heap, allocations[1]);
+	crustHeapFreeAlloc(&heap, allocations[2]);
 
 	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
 
@@ -190,10 +190,10 @@ static int testStageCommit(void)
 	Crust_HeapAllocation next = crustHeapAlloc(&heap, 12);
 	CRUST_TEST_CHECK(next.offset == 300);
 
-	crustHeapFree(&heap, first);
-	crustHeapFree(&heap, staged);
-	crustHeapFree(&heap, staged_aligned);
-	crustHeapFree(&heap, next);
+	crustHeapFreeAlloc(&heap, first);
+	crustHeapFreeAlloc(&heap, staged);
+	crustHeapFreeAlloc(&heap, staged_aligned);
+	crustHeapFreeAlloc(&heap, next);
 
 	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
 
@@ -234,10 +234,10 @@ static int testCommitInsideStagedNode(void)
 	CRUST_TEST_REQUIRE(after.index != CRUST_U32_MAX);
 	CRUST_TEST_CHECK(after.offset == 384);
 
-	crustHeapFree(&heap, first);
-	crustHeapFree(&heap, staged);
-	crustHeapFree(&heap, before);
-	crustHeapFree(&heap, after);
+	crustHeapFreeAlloc(&heap, first);
+	crustHeapFreeAlloc(&heap, staged);
+	crustHeapFreeAlloc(&heap, before);
+	crustHeapFreeAlloc(&heap, after);
 
 	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
 
@@ -274,8 +274,8 @@ static int testSharedNodePool(void)
 	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity - 6);
 	CRUST_TEST_CHECK(pool.count == 6);
 
-	crustHeapFree(&heaps[0], allocations[0]);
-	crustHeapFree(&heaps[0], allocations[2]);
+	crustHeapFreeAlloc(&heaps[0], allocations[0]);
+	crustHeapFreeAlloc(&heaps[0], allocations[2]);
 	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity - 4);
 	CRUST_TEST_CHECK(pool.count == 4);
 
@@ -284,9 +284,9 @@ static int testSharedNodePool(void)
 	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity - 5);
 	CRUST_TEST_CHECK(pool.count == 5);
 
-	crustHeapFree(&heaps[1], allocations[1]);
-	crustHeapFree(&heaps[1], allocations[3]);
-	crustHeapFree(&heaps[1], allocation);
+	crustHeapFreeAlloc(&heaps[1], allocations[1]);
+	crustHeapFreeAlloc(&heaps[1], allocations[3]);
+	crustHeapFreeAlloc(&heaps[1], allocation);
 	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity - 2);
 	CRUST_TEST_CHECK(pool.count == 2);
 
@@ -321,8 +321,8 @@ static int testAlignedAllocPaddingExceedsHeap(void)
 	CRUST_TEST_REQUIRE(aligned.index != CRUST_U32_MAX);
 	CRUST_TEST_CHECK(aligned.offset == 256);
 
-	crustHeapFree(&heap, first);
-	crustHeapFree(&heap, aligned);
+	crustHeapFreeAlloc(&heap, first);
+	crustHeapFreeAlloc(&heap, aligned);
 	CRUST_TEST_CHECK(pool.count == 1);
 
 	crustHeapNodePoolFree(allocator, &pool);
@@ -341,7 +341,7 @@ static int testSizeLimits(void)
 	Crust_HeapAllocation largest = crustHeapAlloc(&heap, 0xF0000000u);
 	CRUST_TEST_REQUIRE(largest.index != CRUST_U32_MAX);
 	CRUST_TEST_CHECK(largest.offset == 0);
-	crustHeapFree(&heap, largest);
+	crustHeapFreeAlloc(&heap, largest);
 
 	CRUST_TEST_CHECK(crustHeapStageAlloc(&heap, 0xF0000001u).index == CRUST_U32_MAX);
 	CRUST_TEST_CHECK(crustHeapStageAlloc(&heap, CRUST_U32_MAX).index == CRUST_U32_MAX);
@@ -359,8 +359,8 @@ static int testSizeLimits(void)
 	CRUST_TEST_REQUIRE(aligned.index != CRUST_U32_MAX);
 	CRUST_TEST_CHECK(aligned.offset == 0x10000000u);
 
-	crustHeapFree(&heap, first);
-	crustHeapFree(&heap, aligned);
+	crustHeapFreeAlloc(&heap, first);
+	crustHeapFreeAlloc(&heap, aligned);
 	CRUST_TEST_CHECK(pool.count == 1);
 
 	crustHeapNodePoolFree(allocator, &pool);
@@ -384,7 +384,7 @@ static int testNodePoolInit(void)
 	CRUST_TEST_CHECK(allocation.offset == 0);
 	CRUST_TEST_CHECK(checkNodeCount(&pool));
 
-	crustHeapFree(&heap, allocation);
+	crustHeapFreeAlloc(&heap, allocation);
 	CRUST_TEST_CHECK(checkNodeCount(&pool));
 
 	crustHeapNodePoolFree(allocator, &pool);
@@ -456,9 +456,9 @@ static int testNodePoolExhaustion(void)
 	CRUST_TEST_CHECK(pool.count == 3);
 	CRUST_TEST_CHECK(checkNodeCount(&pool));
 
-	crustHeapFree(&heap, b);
-	crustHeapFree(&heap, a);
-	crustHeapFree(&heap, c);
+	crustHeapFreeAlloc(&heap, b);
+	crustHeapFreeAlloc(&heap, a);
+	crustHeapFreeAlloc(&heap, c);
 	CRUST_TEST_CHECK(pool.count == 1);
 	CRUST_TEST_CHECK(checkNodeCount(&pool));
 
@@ -509,8 +509,8 @@ static int testNodePoolAllocationFailure(void)
 	CRUST_TEST_CHECK(b.offset == 100);
 	CRUST_TEST_CHECK(pool.count == 3);
 
-	crustHeapFree(&heap, a);
-	crustHeapFree(&heap, b);
+	crustHeapFreeAlloc(&heap, a);
+	crustHeapFreeAlloc(&heap, b);
 	CRUST_TEST_CHECK(pool.count == 1);
 	CRUST_TEST_CHECK(checkNodeCount(&pool));
 
@@ -539,8 +539,8 @@ static int testHeapShutdown(void)
 	CRUST_TEST_REQUIRE(a.index != CRUST_U32_MAX);
 	CRUST_TEST_REQUIRE(b.index != CRUST_U32_MAX);
 
-	crustHeapFree(&heap_a, a);
-	crustHeapFree(&heap_b, b);
+	crustHeapFreeAlloc(&heap_a, a);
+	crustHeapFreeAlloc(&heap_b, b);
 
 	crustHeapShutdown(&heap_a);
 	CRUST_TEST_CHECK(pool.count == 1);
@@ -658,14 +658,14 @@ static int fuzz(u32 initial_nodes, u8 grow)
 			u32 i = crustTestRandom() % num_live[h];
 			node_used[live[h][i].allocation.index] = 0;
 
-			crustHeapFree(&heaps[h], live[h][i].allocation);
+			crustHeapFreeAlloc(&heaps[h], live[h][i].allocation);
 			live[h][i] = live[h][--num_live[h]];
 		}
 	}
 
 	for (u32 h = 0; h < FUZZ_NUM_HEAPS; ++h)
 		while (num_live[h] > 0)
-			crustHeapFree(&heaps[h], live[h][--num_live[h]].allocation);
+			crustHeapFreeAlloc(&heaps[h], live[h][--num_live[h]].allocation);
 
 	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity - FUZZ_NUM_HEAPS);
 	CRUST_TEST_CHECK(pool.count == FUZZ_NUM_HEAPS);

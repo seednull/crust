@@ -606,7 +606,7 @@ CRUST_APIENTRY Crust_HeapAllocation crustHeapAllocAligned(Crust_Heap *heap, u32 
 	return result;
 }
 
-CRUST_APIENTRY void crustHeapFree(Crust_Heap *heap, Crust_HeapAllocation allocation)
+CRUST_APIENTRY void crustHeapFreeAlloc(Crust_Heap *heap, Crust_HeapAllocation allocation)
 {
 	CRUST_ASSERT(heap != CRUST_NULL);
 

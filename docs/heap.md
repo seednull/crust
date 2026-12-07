@@ -64,7 +64,7 @@ Crust_HeapAllocation allocation = crustHeapAllocAligned(&heap_a, 64 * 1024, 256)
 if (allocation.index != CRUST_U32_MAX)
 {
 	// the block is [allocation.offset, allocation.offset + 64 KiB)
-	crustHeapFree(&heap_a, allocation);
+	crustHeapFreeAlloc(&heap_a, allocation);
 }
 ```
 
@@ -74,9 +74,9 @@ if (allocation.index != CRUST_U32_MAX)
 | `crustHeapShutdown(heap)` | Returns every node of the heap to the pool, live allocations included. The heap must not be used afterwards |
 | `crustHeapAlloc(heap, size)` | Allocates exactly `size` bytes |
 | `crustHeapAllocAligned(heap, size, alignment)` | Same, with `offset` a multiple of `alignment` (a power of two) |
-| `crustHeapFree(heap, allocation)` | Frees the block and merges it with free neighbors |
+| `crustHeapFreeAlloc(heap, allocation)` | Frees the block and merges it with free neighbors |
 
-A `Crust_HeapAllocation` is `{ offset, index }`, where `index` identifies the node. On failure both are `CRUST_U32_MAX`. Keep the whole struct: `Free` needs the `index`.
+A `Crust_HeapAllocation` is `{ offset, index }`, where `index` identifies the node. On failure both are `CRUST_U32_MAX`. Keep the whole struct: `FreeAlloc` needs the `index`.
 
 Rules:
 
@@ -113,7 +113,7 @@ else if (b.index != CRUST_U32_MAX)
 	crustHeapCommitAlloc(&heap_b, b, size);
 ```
 
-Commit takes a block out of the staged node, and `offset` and `size` may differ from what was staged: move `offset` forward, shrink or grow `size`, as long as `size > 0` and the block fits in that node. What is left before and after the block becomes free blocks. Keep the `Crust_HeapAllocation` you committed, because `Free` needs its `offset` and `index`.
+Commit takes a block out of the staged node, and `offset` and `size` may differ from what was staged: move `offset` forward, shrink or grow `size`, as long as `size > 0` and the block fits in that node. What is left before and after the block becomes free blocks. Keep the `Crust_HeapAllocation` you committed, because `FreeAlloc` needs its `offset` and `index`.
 
 Don't modify the heap, or another heap that shares its pool, between staging and committing: the staged node may be gone otherwise, or the nodes the commit needs may have been taken. Growing the pool in between is fine. Like any allocation, a commit needs at most two free nodes.
 
