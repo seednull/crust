@@ -365,7 +365,40 @@ CRUST_APIENTRY Crust_Heap crustHeapInit(Crust_HeapNodePool *pool, u32 size)
 	u32 index = crustHeapNodePoolAcquire(pool);
 	crustHeapAddNodeToBin(&result, index, size, 0);
 
+	result.chain_head = index;
+
 	return result;
+}
+
+CRUST_APIENTRY void crustHeapShutdown(Crust_Heap *heap)
+{
+	CRUST_ASSERT(heap != CRUST_NULL);
+
+	Crust_HeapNodePool *pool = heap->pool;
+	CRUST_ASSERT(pool != CRUST_NULL);
+	CRUST_ASSERT(pool->nodes != CRUST_NULL);
+
+	u32 index = heap->chain_head;
+	CRUST_ASSERT(index != CRUST_U32_MAX);
+	CRUST_ASSERT(index < pool->capacity);
+	CRUST_ASSERT(pool->nodes[index].prev_neighbour == CRUST_U32_MAX);
+
+	while (index != CRUST_U32_MAX)
+	{
+		Crust_HeapNode *node = &pool->nodes[index];
+		u32 next_index = node->next_neighbour;
+
+		if (crustHeapNodePoolIsUsed(pool, index) == 0)
+			crustHeapRemoveNodeFromBin(heap, index);
+
+		crustHeapNodePoolRelease(pool, index);
+
+		index = next_index;
+	}
+
+	heap->chain_head = CRUST_U32_MAX;
+
+	CRUST_ASSERT(heap->used_sparse_bins == 0);
 }
 
 CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAlloc(const Crust_Heap *heap, u32 size)
@@ -521,6 +554,8 @@ CRUST_APIENTRY void crustHeapCommitAlloc(Crust_Heap *heap, Crust_HeapAllocation 
 		new_node->prev_neighbour = prev_index;
 		if (prev_node)
 			prev_node->next_neighbour = new_index;
+		else
+			heap->chain_head = new_index;
 	}
 
 	if (remainder_end_size > 0)
@@ -634,6 +669,10 @@ CRUST_APIENTRY void crustHeapFree(Crust_Heap *heap, Crust_HeapAllocation allocat
 	{
 		Crust_HeapNode *prev_prev_node = &pool->nodes[prev_index];
 		prev_prev_node->next_neighbour = allocation.index;
+	}
+	else
+	{
+		heap->chain_head = allocation.index;
 	}
 
 	if (next_index != CRUST_U32_MAX)

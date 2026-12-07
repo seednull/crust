@@ -524,6 +524,71 @@ static int testNodePoolAllocationFailure(void)
 	return 0;
 }
 
+static int testHeapShutdown(void)
+{
+	Crust_Allocator allocator = crustSystemAllocatorInit();
+	Crust_HeapNodePool pool;
+	crustHeapNodePoolAlloc(allocator, &pool, UNIT_NUM_NODES);
+
+	Crust_Heap heap_a = crustHeapInit(&pool, UNIT_HEAP_SIZE);
+	Crust_Heap heap_b = crustHeapInit(&pool, 1024);
+	CRUST_TEST_CHECK(pool.count == 2);
+
+	Crust_HeapAllocation a = crustHeapAlloc(&heap_a, 100);
+	Crust_HeapAllocation b = crustHeapAlloc(&heap_b, 64);
+	CRUST_TEST_REQUIRE(a.index != CRUST_U32_MAX);
+	CRUST_TEST_REQUIRE(b.index != CRUST_U32_MAX);
+
+	crustHeapFree(&heap_a, a);
+	crustHeapFree(&heap_b, b);
+
+	crustHeapShutdown(&heap_a);
+	CRUST_TEST_CHECK(pool.count == 1);
+
+	Crust_Heap heap_c = crustHeapInit(&pool, UNIT_HEAP_SIZE);
+	CRUST_TEST_CHECK(pool.count == 2);
+
+	crustHeapShutdown(&heap_b);
+	crustHeapShutdown(&heap_c);
+	CRUST_TEST_CHECK(pool.count == 0);
+	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity);
+
+	heap_a = crustHeapInit(&pool, UNIT_HEAP_SIZE);
+	heap_b = crustHeapInit(&pool, 1024);
+	heap_c = crustHeapInit(&pool, 4096);
+	CRUST_TEST_CHECK(pool.count == 3);
+
+	Crust_HeapAllocation live_a0 = crustHeapAlloc(&heap_a, 100);
+	Crust_HeapAllocation live_a1 = crustHeapAllocAligned(&heap_a, 200, 256);
+	Crust_HeapAllocation live_b = crustHeapAlloc(&heap_b, 1024);
+	Crust_HeapAllocation live_c = crustHeapAlloc(&heap_c, 64);
+	CRUST_TEST_REQUIRE(live_a0.index != CRUST_U32_MAX);
+	CRUST_TEST_REQUIRE(live_a1.index != CRUST_U32_MAX);
+	CRUST_TEST_REQUIRE(live_b.index != CRUST_U32_MAX);
+	CRUST_TEST_REQUIRE(live_c.index != CRUST_U32_MAX);
+	CRUST_TEST_CHECK(pool.count == 7);
+	CRUST_TEST_CHECK(checkNodeCount(&pool));
+
+	crustHeapShutdown(&heap_a);
+	CRUST_TEST_CHECK(pool.count == 3);
+
+	crustHeapShutdown(&heap_b);
+	crustHeapShutdown(&heap_c);
+	CRUST_TEST_CHECK(pool.count == 0);
+	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity);
+	CRUST_TEST_CHECK(checkNodeCount(&pool));
+
+	Crust_Heap heap_d = crustHeapInit(&pool, 1024);
+	CRUST_TEST_CHECK(pool.count == 1);
+
+	crustHeapShutdown(&heap_d);
+	CRUST_TEST_CHECK(pool.count == 0);
+	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity);
+
+	crustHeapNodePoolFree(allocator, &pool);
+	return 0;
+}
+
 static int fuzz(u32 initial_nodes, u8 grow)
 {
 	Crust_Allocator allocator = crustSystemAllocatorInit();
@@ -612,6 +677,12 @@ static int fuzz(u32 initial_nodes, u8 grow)
 		CRUST_TEST_CHECK(whole.offset == 0);
 	}
 
+	for (u32 h = 0; h < FUZZ_NUM_HEAPS; ++h)
+		crustHeapShutdown(&heaps[h]);
+
+	CRUST_TEST_CHECK(pool.count == 0);
+	CRUST_TEST_CHECK(countFreeNodes(&pool) == pool.capacity);
+
 	crustHeapNodePoolFree(allocator, &pool);
 	return 0;
 }
@@ -646,6 +717,7 @@ int main(void)
 	CRUST_TEST_RUN(testNodePoolFootprint);
 	CRUST_TEST_RUN(testNodePoolExhaustion);
 	CRUST_TEST_RUN(testNodePoolAllocationFailure);
+	CRUST_TEST_RUN(testHeapShutdown);
 	CRUST_TEST_RUN(testFuzz);
 	CRUST_TEST_RUN(testFuzzSmallNodePool);
 	CRUST_TEST_RUN(testFuzzGrowingNodePool);

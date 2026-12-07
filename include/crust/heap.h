@@ -57,12 +57,14 @@ typedef struct Crust_Heap_t
 	Crust_HeapNodePool *pool;
 
 	u32 size;
+	u32 chain_head;
 	u32 heads[CRUST_HEAP_PARAMETERS_NUM_BINS];
 	u32 used_sparse_bins;
 	u8 used_linear_bins[CRUST_HEAP_PARAMETERS_NUM_SPARSE_BINS];
 } Crust_Heap;
 
 CRUST_APIENTRY Crust_Heap crustHeapInit(Crust_HeapNodePool *pool, u32 size);
+CRUST_APIENTRY void crustHeapShutdown(Crust_Heap *heap);
 CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAlloc(const Crust_Heap *heap, u32 size);
 CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAllocAligned(const Crust_Heap *heap, u32 size, u32 alignment);
 CRUST_APIENTRY void crustHeapCommitAlloc(Crust_Heap *heap, Crust_HeapAllocation allocation, u32 size);

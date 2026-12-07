@@ -53,7 +53,7 @@ if (pool.capacity - pool.count < 2)
 | `crustHeapNodePoolGrow(allocator, pool, new_capacity)` | Adds nodes; `pool.nodes` may move. Returns `0` if the allocator fails, leaving the pool untouched |
 | `crustHeapNodePoolFree(allocator, pool)` | Frees the nodes of every heap that uses the pool |
 
-- **A heap holds at least one node for as long as it exists**, taken by `crustHeapInit`, which asserts that the pool has one. Discard heaps by freeing the whole pool.
+- **A heap holds at least one node for as long as it exists**, taken by `crustHeapInit`, which asserts that the pool has one. `crustHeapShutdown` returns every node of the heap to the pool, the nodes of live allocations included, so heaps that share a pool can be discarded one by one without freeing their allocations first.
 - **Heaps point to the pool**, so keep the `Crust_HeapNodePool` itself at a fixed address.
 
 ## Allocating
@@ -71,6 +71,7 @@ if (allocation.index != CRUST_U32_MAX)
 | Function | Behavior |
 |---|---|
 | `crustHeapInit(pool, size)` | Creates a heap for `[0, size)`. `size` is a `u32`, so one heap covers up to 4 GiB − 1 |
+| `crustHeapShutdown(heap)` | Returns every node of the heap to the pool, live allocations included. The heap must not be used afterwards |
 | `crustHeapAlloc(heap, size)` | Allocates exactly `size` bytes |
 | `crustHeapAllocAligned(heap, size, alignment)` | Same, with `offset` a multiple of `alignment` (a power of two) |
 | `crustHeapFree(heap, allocation)` | Frees the block and merges it with free neighbors |
