@@ -201,6 +201,50 @@ static int testStageCommit(void)
 	return 0;
 }
 
+static int testCommitInsideStagedNode(void)
+{
+	Crust_Allocator allocator = crustSystemAllocatorInit();
+	Crust_HeapNodePool pool_storage;
+	crustHeapNodePoolAlloc(allocator, &pool_storage, UNIT_NUM_NODES);
+
+	Crust_HeapNodePool *pool = &pool_storage;
+	Crust_Heap heap = crustHeapInit(pool, UNIT_HEAP_SIZE);
+
+	Crust_HeapAllocation first = crustHeapAlloc(&heap, 64);
+	CRUST_TEST_REQUIRE(first.index != CRUST_U32_MAX);
+	CRUST_TEST_CHECK(first.offset == 0);
+
+	Crust_HeapAllocation staged = crustHeapStageAllocAligned(&heap, 512, 64);
+	CRUST_TEST_REQUIRE(staged.index != CRUST_U32_MAX);
+	CRUST_TEST_CHECK(staged.offset == 64);
+
+	const Crust_HeapNode *node = &pool->nodes[staged.index];
+	CRUST_TEST_CHECK(node->offset == 64);
+
+	staged.offset = 128;
+	crustHeapCommitAlloc(&heap, staged, 256);
+
+	CRUST_TEST_CHECK(pool->count == 4);
+
+	Crust_HeapAllocation before = crustHeapAlloc(&heap, 64);
+	CRUST_TEST_REQUIRE(before.index != CRUST_U32_MAX);
+	CRUST_TEST_CHECK(before.offset == 64);
+
+	Crust_HeapAllocation after = crustHeapAlloc(&heap, 64);
+	CRUST_TEST_REQUIRE(after.index != CRUST_U32_MAX);
+	CRUST_TEST_CHECK(after.offset == 384);
+
+	crustHeapFree(&heap, first);
+	crustHeapFree(&heap, staged);
+	crustHeapFree(&heap, before);
+	crustHeapFree(&heap, after);
+
+	CRUST_TEST_CHECK(countFreeNodes(pool) == pool->capacity - 1);
+
+	crustHeapNodePoolFree(allocator, pool);
+	return 0;
+}
+
 static int testSharedNodePool(void)
 {
 	Crust_Allocator allocator = crustSystemAllocatorInit();
@@ -594,6 +638,7 @@ int main(void)
 	CRUST_TEST_RUN(testAlignedAllocsDifferentAlignments);
 	CRUST_TEST_RUN(testNonFitAlignedAlloc);
 	CRUST_TEST_RUN(testStageCommit);
+	CRUST_TEST_RUN(testCommitInsideStagedNode);
 	CRUST_TEST_RUN(testSharedNodePool);
 	CRUST_TEST_RUN(testAlignedAllocPaddingExceedsHeap);
 	CRUST_TEST_RUN(testSizeLimits);

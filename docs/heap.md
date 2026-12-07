@@ -98,7 +98,7 @@ Allocation can be split into finding a block and taking it:
 |---|---|
 | `crustHeapStageAlloc(heap, size)` | Finds where an allocation would go without changing the heap |
 | `crustHeapStageAllocAligned(heap, size, alignment)` | Same, aligned |
-| `crustHeapCommitAlloc(heap, allocation, size)` | Takes the staged block |
+| `crustHeapCommitAlloc(heap, allocation, size)` | Takes the block `[allocation.offset, allocation.offset + size)` out of the staged node |
 
 `crustHeapAlloc` is exactly `Stage` followed by `Commit`. Staging takes a `const Crust_Heap *`, so it is safe to try several heaps and commit only one of them, for example the one where the block lands closest to the start:
 
@@ -112,4 +112,22 @@ else if (b.index != CRUST_U32_MAX)
 	crustHeapCommitAlloc(&heap_b, b, size);
 ```
 
-Commit with the same size you staged, and don't modify the heap, or another heap that shares its pool, between staging and committing: the staged node may be gone otherwise, or the nodes the commit needs may have been taken. Growing the pool in between is fine.
+Commit takes a block out of the staged node, and `offset` and `size` may differ from what was staged: move `offset` forward, shrink or grow `size`, as long as `size > 0` and the block fits in that node. What is left before and after the block becomes free blocks. Keep the `Crust_HeapAllocation` you committed, because `Free` needs its `offset` and `index`.
+
+Don't modify the heap, or another heap that shares its pool, between staging and committing: the staged node may be gone otherwise, or the nodes the commit needs may have been taken. Growing the pool in between is fine. Like any allocation, a commit needs at most two free nodes.
+
+```c
+// Stage with slack, then commit a smaller block further inside the node.
+Crust_HeapAllocation staged = crustHeapStageAllocAligned(&heap, size + page_size - 1, alignment);
+
+if (staged.index != CRUST_U32_MAX)
+{
+	const Crust_HeapNode *node = &pool.nodes[staged.index];
+	staged.offset = crustAlignUpU32(staged.offset, page_size);
+
+	if (staged.offset + size <= node->offset + node->size)
+		crustHeapCommitAlloc(&heap, staged, size);
+}
+```
+
+The staged node is `pool.nodes[staged.index]`; like every container field it is for reading only.

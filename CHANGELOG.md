@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Documented that `crustHeapCommitAlloc` takes any `offset` and `size` that fit in the staged node, not only the staged ones; the implementation already allowed it.
+
 ## 1.7.0 - 2026-10-16
 
 ### Added
