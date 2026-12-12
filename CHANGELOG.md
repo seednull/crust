@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Allocating or staging a block larger than the heap no longer triggers a debug assertion.
 - `crustHeapFree` is renamed to `crustHeapFreeAlloc`, so freeing an allocation doesn't read like freeing memory or a node pool.
 - `Crust_Heap` keeps the index of the first node of its block chain, so `crustHeapShutdown` can return every node of the heap to the pool.
 - Documented linking Crust with `FetchContent`, which needs CMake 3.14 or newer.

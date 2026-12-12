@@ -404,16 +404,18 @@ CRUST_APIENTRY void crustHeapShutdown(Crust_Heap *heap)
 CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAlloc(const Crust_Heap *heap, u32 size)
 {
 	CRUST_ASSERT(heap != CRUST_NULL);
-	CRUST_ASSERT(heap->size >= size);
 	CRUST_ASSERT(size > 0);
-	
-	const Crust_HeapNodePool *pool = heap->pool;
-	CRUST_ASSERT(pool != CRUST_NULL);
-	CRUST_ASSERT(pool->nodes != CRUST_NULL);
 
 	Crust_HeapAllocation result;
 	result.offset = CRUST_U32_MAX;
 	result.index = CRUST_U32_MAX;
+
+	if (size > heap->size)
+		return result;
+
+	const Crust_HeapNodePool *pool = heap->pool;
+	CRUST_ASSERT(pool != CRUST_NULL);
+	CRUST_ASSERT(pool->nodes != CRUST_NULL);
 
 	u8 bin_index = crustHeapFindBinForSize(heap, size);
 	if (bin_index == CRUST_U8_MAX)
@@ -441,17 +443,19 @@ CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAlloc(const Crust_Heap *heap, 
 CRUST_APIENTRY Crust_HeapAllocation crustHeapStageAllocAligned(const Crust_Heap *heap, u32 size, u32 alignment)
 {
 	CRUST_ASSERT(heap != CRUST_NULL);
-	CRUST_ASSERT(heap->size >= size);
 	CRUST_ASSERT(size > 0);
 	CRUST_ASSERT(crustIsPow2U32(alignment) != 0);
-
-	const Crust_HeapNodePool *pool = heap->pool;
-	CRUST_ASSERT(pool != CRUST_NULL);
-	CRUST_ASSERT(pool->nodes != CRUST_NULL);
 
 	Crust_HeapAllocation result;
 	result.offset = CRUST_U32_MAX;
 	result.index = CRUST_U32_MAX;
+
+	if (size > heap->size)
+		return result;
+
+	const Crust_HeapNodePool *pool = heap->pool;
+	CRUST_ASSERT(pool != CRUST_NULL);
+	CRUST_ASSERT(pool->nodes != CRUST_NULL);
 
 	u8 bin_index = crustHeapFindBinForSize(heap, size);
 	if (bin_index == CRUST_U8_MAX)
@@ -580,7 +584,6 @@ CRUST_APIENTRY void crustHeapCommitAlloc(Crust_Heap *heap, Crust_HeapAllocation 
 CRUST_APIENTRY Crust_HeapAllocation crustHeapAlloc(Crust_Heap *heap, u32 size)
 {
 	CRUST_ASSERT(heap != CRUST_NULL);
-	CRUST_ASSERT(heap->size >= size);
 	CRUST_ASSERT(size > 0);
 
 	Crust_HeapAllocation result = crustHeapStageAlloc(heap, size);
@@ -594,7 +597,6 @@ CRUST_APIENTRY Crust_HeapAllocation crustHeapAlloc(Crust_Heap *heap, u32 size)
 CRUST_APIENTRY Crust_HeapAllocation crustHeapAllocAligned(Crust_Heap *heap, u32 size, u32 alignment)
 {
 	CRUST_ASSERT(heap != CRUST_NULL);
-	CRUST_ASSERT(heap->size >= size);
 	CRUST_ASSERT(size > 0);
 	CRUST_ASSERT(crustIsPow2U32(alignment) != 0);
 

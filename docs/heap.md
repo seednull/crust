@@ -76,7 +76,7 @@ if (allocation.index != CRUST_U32_MAX)
 | `crustHeapAllocAligned(heap, size, alignment)` | Same, with `offset` a multiple of `alignment` (a power of two) |
 | `crustHeapFreeAlloc(heap, allocation)` | Frees the block and merges it with free neighbors |
 
-A `Crust_HeapAllocation` is `{ offset, index }`, where `index` identifies the node. On failure both are `CRUST_U32_MAX`. Keep the whole struct: `FreeAlloc` needs the `index`.
+A `Crust_HeapAllocation` is `{ offset, index }`, where `index` identifies the node. Both fields are `CRUST_U32_MAX` on failure, including when the request exceeds the heap size. Keep the whole struct for `FreeAlloc`.
 
 Rules:
 

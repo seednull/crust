@@ -34,6 +34,11 @@ static u8 checkNodeCount(const Crust_HeapNodePool *pool)
 	return pool->count + countFreeNodes(pool) == pool->capacity;
 }
 
+static u8 allocationFailed(Crust_HeapAllocation allocation)
+{
+	return allocation.index == CRUST_U32_MAX && allocation.offset == CRUST_U32_MAX;
+}
+
 static int testInterleavedReallocSameBinBiggerSize(void)
 {
 	Crust_Allocator allocator = crustSystemAllocatorInit();
@@ -298,6 +303,41 @@ static int testSharedNodePool(void)
 	}
 
 	crustHeapNodePoolFree(allocator, &pool);
+	return 0;
+}
+
+static int testOversizedAlloc(void)
+{
+	Crust_Allocator allocator = crustSystemAllocatorInit();
+	Crust_HeapNodePool pool;
+	CRUST_TEST_REQUIRE(crustHeapNodePoolAlloc(allocator, &pool, UNIT_NUM_NODES));
+
+	Crust_Heap heap = crustHeapInit(&pool, 1024);
+	CRUST_TEST_CHECK(allocationFailed(crustHeapStageAlloc(&heap, 1025)));
+	CRUST_TEST_CHECK(allocationFailed(crustHeapStageAllocAligned(&heap, 1025, 256)));
+	CRUST_TEST_CHECK(allocationFailed(crustHeapAlloc(&heap, 1025)));
+	CRUST_TEST_CHECK(allocationFailed(crustHeapAllocAligned(&heap, 1025, 256)));
+	CRUST_TEST_CHECK(pool.count == 1);
+	CRUST_TEST_CHECK(checkNodeCount(&pool));
+
+	Crust_HeapAllocation whole = crustHeapAllocAligned(&heap, 1024, 256);
+	CRUST_TEST_REQUIRE(whole.index != CRUST_U32_MAX);
+	CRUST_TEST_CHECK(whole.offset == 0);
+
+	crustHeapFreeAlloc(&heap, whole);
+	crustHeapNodePoolFree(allocator, &pool);
+	return 0;
+}
+
+static int testZeroedHeapAlloc(void)
+{
+	Crust_Heap heap = { 0 };
+	CRUST_TEST_CHECK(allocationFailed(crustHeapStageAlloc(&heap, 1)));
+	CRUST_TEST_CHECK(allocationFailed(crustHeapStageAllocAligned(&heap, 1, 16)));
+	CRUST_TEST_CHECK(allocationFailed(crustHeapAlloc(&heap, 1)));
+	CRUST_TEST_CHECK(allocationFailed(crustHeapAllocAligned(&heap, 1, 16)));
+	CRUST_TEST_CHECK(heap.size == 0);
+	CRUST_TEST_CHECK(heap.pool == CRUST_NULL);
 	return 0;
 }
 
@@ -711,6 +751,8 @@ int main(void)
 	CRUST_TEST_RUN(testStageCommit);
 	CRUST_TEST_RUN(testCommitInsideStagedNode);
 	CRUST_TEST_RUN(testSharedNodePool);
+	CRUST_TEST_RUN(testOversizedAlloc);
+	CRUST_TEST_RUN(testZeroedHeapAlloc);
 	CRUST_TEST_RUN(testAlignedAllocPaddingExceedsHeap);
 	CRUST_TEST_RUN(testSizeLimits);
 	CRUST_TEST_RUN(testNodePoolInit);
