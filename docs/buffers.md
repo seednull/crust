@@ -7,6 +7,7 @@ Byte buffers over memory you provide. None of them allocates: `*Attach` wraps yo
 | `Crust_RingBuffer` | `<crust/ring.h>` | Byte FIFO; copies data in and out | One |
 | `Crust_BipBuffer` | `<crust/bip.h>` | Byte FIFO that hands out contiguous regions to write and read in place | One |
 | `Crust_Stack` | `<crust/stack.h>` | Byte LIFO | One |
+| `Crust_Deque` | `<crust/deque.h>` | Double-ended byte queue | One |
 | `Crust_SpscRingBuffer` | `<crust/ring.h>` | Lock-free ring buffer | One producer and one consumer |
 | `Crust_SpscBipBuffer` | `<crust/bip.h>` | Lock-free bip buffer | One producer and one consumer |
 
@@ -50,6 +51,26 @@ crustStackPop(&stack, &top, sizeof(top));
 ```
 
 `stack.head` is the number of bytes stored. Push, peek and pop copy bytes with `crustMemcpy`, so the stored data needs no alignment. The stack doesn't record sizes: pop exactly what was pushed, in reverse order. Overflow and underflow are asserted: the free space is `stack.capacity - stack.head`.
+
+## Crust_Deque
+
+Push, peek or pop a block of bytes at either end. Every operation preserves byte order within the block, even when it wraps around the end of the storage.
+
+```c
+u8 storage[5];
+Crust_Deque deque = crustDequeAttach(storage, sizeof(storage));
+
+crustDequePushBack(&deque, "cde", 3);
+crustDequePushFront(&deque, "ab", 2);
+
+u8 data[4];
+crustDequePeekFront(&deque, data, 4);
+crustDequePopBack(&deque, data, 4);
+```
+
+The peek copies `abcd` and leaves all five bytes in the deque. The pop copies `bcde` and leaves `a`. Use `crustDequePeekBack` and `crustDequePopFront` to read from the other ends.
+
+Any positive capacity works. A push must fit in `deque.capacity - deque.size` bytes. A peek or pop can read up to `deque.size` bytes. Debug builds assert these limits. `crustDequeReset` empties the deque and keeps the attached storage.
 
 ## Crust_BipBuffer
 

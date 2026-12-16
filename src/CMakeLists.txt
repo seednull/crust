@@ -20,6 +20,7 @@ set(CRUST_DIR_API ${CRUST_DIR_ROOT}/include)
 set(CRUST_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/freestanding/arena.c
 	${CMAKE_CURRENT_SOURCE_DIR}/freestanding/bip.c
+	${CMAKE_CURRENT_SOURCE_DIR}/freestanding/deque.c
 	${CMAKE_CURRENT_SOURCE_DIR}/freestanding/hash.c
 	${CMAKE_CURRENT_SOURCE_DIR}/freestanding/heap.c
 	${CMAKE_CURRENT_SOURCE_DIR}/freestanding/lock.c
@@ -42,6 +43,7 @@ set(CRUST_PUBLIC_HEADERS
 	${CRUST_DIR_API}/crust/atomic.h
 	${CRUST_DIR_API}/crust/bip.h
 	${CRUST_DIR_API}/crust/core.h
+	${CRUST_DIR_API}/crust/deque.h
 	${CRUST_DIR_API}/crust/hash.h
 	${CRUST_DIR_API}/crust/heap.h
 	${CRUST_DIR_API}/crust/lock.h

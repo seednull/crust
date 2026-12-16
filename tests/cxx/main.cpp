@@ -56,6 +56,23 @@ static int testBuffers()
 	crustStackPop(&stack, &read, sizeof(read));
 	CRUST_TEST_CHECK(read == 7);
 
+	u8 slots[64];
+	Crust_Deque deque = crustDequeAttach(slots, sizeof(slots));
+	for (u8 i = 0; i < sizeof(slots); ++i)
+		crustDequePushBack(&deque, &i, sizeof(i));
+
+	u8 slot = CRUST_U8_MAX;
+	crustDequePopFront(&deque, &slot, sizeof(slot));
+	CRUST_TEST_CHECK(slot == 0);
+	crustDequePushFront(&deque, &slot, sizeof(slot));
+	crustDequePopFront(&deque, &slot, sizeof(slot));
+	CRUST_TEST_CHECK(slot == 0);
+	crustDequePushBack(&deque, &slot, sizeof(slot));
+	crustDequePeekFront(&deque, &slot, sizeof(slot));
+	CRUST_TEST_CHECK(slot == 1);
+	crustDequePeekBack(&deque, &slot, sizeof(slot));
+	CRUST_TEST_CHECK(slot == 0);
+
 	Crust_BipBuffer bip = crustBipBufferAttach(storage + 128, 64);
 	void *write = crustBipBufferStageWrite(&bip, sizeof(value));
 	CRUST_TEST_REQUIRE(write != CRUST_NULL);

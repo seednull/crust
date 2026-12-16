@@ -15,6 +15,7 @@
 #include "crust/ring.h"
 #include "crust/bip.h"
 #include "crust/stack.h"
+#include "crust/deque.h"
 #include "crust/hash.h"
 #include "crust/pool.h"
 #include "crust/heap.h"
