@@ -4,7 +4,7 @@ enum
 {
 	NUM_HANDLES = 16,
 	MAX_GENERATION = 1024,
-	STORAGE_BLOCKS = 4,
+	STORAGE_BLOCKS = 3,
 	FUZZ_INITIAL_CAPACITY = 8,
 	FUZZ_MAX_CAPACITY = 256,
 	FUZZ_STEPS = 100000,
@@ -48,6 +48,9 @@ static int testSequentialAddCheckRemove(void)
 	for (u32 i = 0; i < NUM_HANDLES; ++i)
 	{
 		crustGenerationalHandlePoolRemove(&pool, handles[i]);
+		CRUST_TEST_CHECK(pool.generations[i] == 0);
+		CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[i]) == 0);
+		handles[i].generation = 0;
 		CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[i]) == 0);
 	}
 
@@ -128,7 +131,6 @@ static int testRenewInPlace(void)
 
 	crustGenerationalHandlePoolRemove(&pool, handles[1]);
 	crustGenerationalHandlePoolRemove(&pool, handles[3]);
-	u32 mask = pool.masks[0];
 
 	Crust_GenerationalHandle renewed = crustGenerationalHandlePoolRenew(&pool, handles[2], MAX_GENERATION);
 	CRUST_TEST_CHECK(renewed.index == handles[2].index);
@@ -137,7 +139,8 @@ static int testRenewInPlace(void)
 	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, renewed) != 0);
 	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, handles[0]) != 0);
 	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, handles[4]) != 0);
-	CRUST_TEST_CHECK(pool.masks[0] == mask);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[1]) == 0);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[3]) == 0);
 
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolHead(&pool).index == handles[0].index);
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolNext(&pool, handles[0]).index == renewed.index);
@@ -147,9 +150,9 @@ static int testRenewInPlace(void)
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolPrev(&pool, renewed).index == handles[0].index);
 
 	CRUST_TEST_CHECK(pool.free_head == handles[3].index);
-	CRUST_TEST_CHECK(pool.free_tail == handles[1].index);
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION).index == handles[3].index);
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION).index == handles[1].index);
+	CRUST_TEST_CHECK(pool.free_head == CRUST_USIZE_MAX);
 
 	crustGenerationalHandlePoolFree(allocator, &pool);
 	return 0;
@@ -251,23 +254,37 @@ static int testGrowKeepsHandles(void)
 {
 	Crust_Allocator allocator = crustSystemAllocatorInit();
 	Crust_GenerationalHandlePool pool;
-	crustGenerationalHandlePoolAlloc(allocator, &pool, 4);
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolAlloc(allocator, &pool, 4));
 
-	Crust_GenerationalHandle handles[NUM_HANDLES];
+	Crust_GenerationalHandle handles[4];
 
 	for (u32 i = 0; i < 4; ++i)
 		handles[i] = crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION);
 
+	handles[1] = crustGenerationalHandlePoolRenew(&pool, handles[1], MAX_GENERATION);
 	crustGenerationalHandlePoolRemove(&pool, handles[1]);
-	crustGenerationalHandlePoolGrow(allocator, &pool, NUM_HANDLES);
+	crustGenerationalHandlePoolRemove(&pool, handles[3]);
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolGrow(allocator, &pool, NUM_HANDLES));
 
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[0]) != 0);
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[1]) == 0);
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[2]) != 0);
-	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[3]) != 0);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[3]) == 0);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolNext(&pool, handles[2]).index == CRUST_USIZE_MAX);
 
-	for (u32 i = 0; i < NUM_HANDLES - 3; ++i)
-		crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION);
+	Crust_GenerationalHandle first = crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION);
+	Crust_GenerationalHandle second = crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION);
+	CRUST_TEST_CHECK(first.index == handles[3].index);
+	CRUST_TEST_CHECK(first.generation == handles[3].generation + 1);
+	CRUST_TEST_CHECK(second.index == handles[1].index);
+	CRUST_TEST_CHECK(second.generation == handles[1].generation + 1);
+
+	for (u32 i = 4; i < NUM_HANDLES; ++i)
+	{
+		Crust_GenerationalHandle handle = crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION);
+		CRUST_TEST_CHECK(handle.index == i);
+		CRUST_TEST_CHECK(handle.generation == 1);
+	}
 
 	CRUST_TEST_CHECK(countUsed(&pool) == NUM_HANDLES);
 	CRUST_TEST_CHECK(pool.free_head == CRUST_USIZE_MAX);
@@ -318,7 +335,8 @@ static int testAllocationFailure(void)
 		CRUST_TEST_CHECK(crustGenerationalHandlePoolAlloc(allocator, &pool, 4) == 0);
 		CRUST_TEST_CHECK(pool.capacity == 0);
 		CRUST_TEST_CHECK(pool.generations == CRUST_NULL);
-		CRUST_TEST_CHECK(pool.masks == CRUST_NULL);
+		CRUST_TEST_CHECK(pool.prevs == CRUST_NULL);
+		CRUST_TEST_CHECK(pool.nexts == CRUST_NULL);
 		CRUST_TEST_CHECK(test_allocator.blocks == 0);
 
 		crustGenerationalHandlePoolFree(allocator, &pool);

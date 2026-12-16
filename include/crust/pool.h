@@ -18,10 +18,8 @@ typedef struct Crust_GenerationalHandlePool_t
 	usize *generations;
 	usize *prevs;
 	usize *nexts;
-	u32 *masks;
 	usize capacity;
 	usize free_head;
-	usize free_tail;
 	usize used_head;
 	usize used_tail;
 } Crust_GenerationalHandlePool;
