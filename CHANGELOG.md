@@ -4,6 +4,7 @@
 
 ### Added
 
+- `crustGenerationalHandlePoolRenew` advances a live handle's generation without changing its index or iteration order.
 - `Crust_Deque` in `<crust/deque.h>` supports pushing, peeking and popping bytes at either end of a caller-provided buffer.
 - `crustHeapShutdown(heap)` returns every node of a heap to the pool, the nodes of live allocations included, so heaps that share a node pool can be discarded one by one.
 - `Crust_Mat2`, `Crust_Mat3` and `Crust_Mat4` in `<crust/mat.h>`, with `crustMat2`, `crustMat3` and `crustMat4` operations for identity, multiply-add, addition and subtraction by a scalar or a matrix, multiplication by a scalar, a matrix or a vector, transpose, inverse and determinant. `<crust.h>` includes the header. Matrices are stored column-major, and `Invert` asserts a non-zero determinant.

@@ -116,6 +116,45 @@ static int testOldHandlesAreInvalid(void)
 	return 0;
 }
 
+static int testRenewInPlace(void)
+{
+	Crust_Allocator allocator = crustSystemAllocatorInit();
+	Crust_GenerationalHandlePool pool;
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolAlloc(allocator, &pool, 5));
+
+	Crust_GenerationalHandle handles[5];
+	for (u32 i = 0; i < 5; ++i)
+		handles[i] = crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION);
+
+	crustGenerationalHandlePoolRemove(&pool, handles[1]);
+	crustGenerationalHandlePoolRemove(&pool, handles[3]);
+	u32 mask = pool.masks[0];
+
+	Crust_GenerationalHandle renewed = crustGenerationalHandlePoolRenew(&pool, handles[2], MAX_GENERATION);
+	CRUST_TEST_CHECK(renewed.index == handles[2].index);
+	CRUST_TEST_CHECK(renewed.generation == handles[2].generation + 1);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handles[2]) == 0);
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, renewed) != 0);
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, handles[0]) != 0);
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, handles[4]) != 0);
+	CRUST_TEST_CHECK(pool.masks[0] == mask);
+
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolHead(&pool).index == handles[0].index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolNext(&pool, handles[0]).index == renewed.index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolNext(&pool, renewed).index == handles[4].index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolTail(&pool).index == handles[4].index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolPrev(&pool, handles[4]).index == renewed.index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolPrev(&pool, renewed).index == handles[0].index);
+
+	CRUST_TEST_CHECK(pool.free_head == handles[3].index);
+	CRUST_TEST_CHECK(pool.free_tail == handles[1].index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION).index == handles[3].index);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolAdd(&pool, MAX_GENERATION).index == handles[1].index);
+
+	crustGenerationalHandlePoolFree(allocator, &pool);
+	return 0;
+}
+
 static int testIterationOrder(void)
 {
 	Crust_Allocator allocator = crustSystemAllocatorInit();
@@ -178,6 +217,31 @@ static int testGenerationWrap(void)
 
 		crustGenerationalHandlePoolRemove(&pool, handle);
 	}
+
+	crustGenerationalHandlePoolFree(allocator, &pool);
+	return 0;
+}
+
+static int testRenewGenerationWrap(void)
+{
+	Crust_Allocator allocator = crustSystemAllocatorInit();
+	Crust_GenerationalHandlePool pool;
+	CRUST_TEST_REQUIRE(crustGenerationalHandlePoolAlloc(allocator, &pool, 1));
+
+	Crust_GenerationalHandle handle = crustGenerationalHandlePoolAdd(&pool, 4);
+	for (u32 i = 1; i <= 12; ++i)
+	{
+		Crust_GenerationalHandle old = handle;
+		handle = crustGenerationalHandlePoolRenew(&pool, old, 4);
+
+		CRUST_TEST_CHECK(handle.index == old.index);
+		CRUST_TEST_CHECK(handle.generation == 1 + i % 3);
+		CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, old) == 0);
+		CRUST_TEST_REQUIRE(crustGenerationalHandlePoolCheck(&pool, handle) != 0);
+	}
+
+	crustGenerationalHandlePoolRemove(&pool, handle);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolAdd(&pool, 4).generation == 2);
 
 	crustGenerationalHandlePoolFree(allocator, &pool);
 	return 0;
@@ -432,8 +496,10 @@ int main(void)
 	CRUST_TEST_RUN(testSequentialAddCheckRemove);
 	CRUST_TEST_RUN(testReuseFreeSlots);
 	CRUST_TEST_RUN(testOldHandlesAreInvalid);
+	CRUST_TEST_RUN(testRenewInPlace);
 	CRUST_TEST_RUN(testIterationOrder);
 	CRUST_TEST_RUN(testGenerationWrap);
+	CRUST_TEST_RUN(testRenewGenerationWrap);
 	CRUST_TEST_RUN(testGrowKeepsHandles);
 	CRUST_TEST_RUN(testAddToFullPool);
 	CRUST_TEST_RUN(testAllocationFailure);

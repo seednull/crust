@@ -37,6 +37,21 @@ static u8 crustGenerationalHandlePoolCheckMask(const Crust_GenerationalHandlePoo
 	return (pool->masks[mask_index] & (1u << bit_index)) != 0;
 }
 
+static Crust_GenerationalHandle crustGenerationalHandlePoolAdvanceGeneration(Crust_GenerationalHandlePool *pool, usize index, usize max_generation)
+{
+	CRUST_ASSERT(pool != CRUST_NULL);
+	CRUST_ASSERT(pool->generations != CRUST_NULL);
+	CRUST_ASSERT(index < pool->capacity);
+	CRUST_ASSERT(max_generation > 0);
+
+	Crust_GenerationalHandle result;
+	result.index = index;
+	result.generation = crustMaxUSize(1, (pool->generations[index] + 1) % max_generation);
+
+	pool->generations[index] = result.generation;
+	return result;
+}
+
 //
 static void crustGenerationalHandlePoolFreeStorage(Crust_Allocator allocator, Crust_GenerationalHandlePool *pool)
 {
@@ -256,11 +271,6 @@ CRUST_APIENTRY Crust_GenerationalHandle crustGenerationalHandlePoolAdd(Crust_Gen
 
 	crustGenerationalHandlePoolAddMask(pool, index);
 
-	usize generation = pool->generations[index];
-	generation = crustMaxUSize(1, (generation + 1) % max_generation);
-
-	pool->generations[index] = generation;
-
 	if (pool->used_tail == CRUST_USIZE_MAX)
 	{
 		CRUST_ASSERT(pool->used_head == CRUST_USIZE_MAX);
@@ -278,11 +288,16 @@ CRUST_APIENTRY Crust_GenerationalHandle crustGenerationalHandlePoolAdd(Crust_Gen
 		pool->used_tail = index;
 	}
 
-	Crust_GenerationalHandle result;
-	result.index = index;
-	result.generation = generation;
+	return crustGenerationalHandlePoolAdvanceGeneration(pool, index, max_generation);
+}
 
-	return result;
+CRUST_APIENTRY Crust_GenerationalHandle crustGenerationalHandlePoolRenew(Crust_GenerationalHandlePool *pool, Crust_GenerationalHandle handle, usize max_generation)
+{
+	CRUST_ASSERT(pool != CRUST_NULL);
+	CRUST_ASSERT(pool->generations != CRUST_NULL);
+	CRUST_ASSERT(crustGenerationalHandlePoolCheck(pool, handle) != 0);
+
+	return crustGenerationalHandlePoolAdvanceGeneration(pool, handle.index, max_generation);
 }
 
 CRUST_APIENTRY void crustGenerationalHandlePoolRemove(Crust_GenerationalHandlePool *pool, Crust_GenerationalHandle handle)

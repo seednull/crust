@@ -167,6 +167,7 @@ crustGenerationalHandlePoolFree(allocator, &pool);
 | `crustGenerationalHandlePoolGrow(allocator, pool, new_capacity)` | Adds slots. Existing handles stay valid. Returns `0` if the allocator fails, leaving the pool untouched |
 | `crustGenerationalHandlePoolFree(allocator, pool)` | Frees the pool |
 | `crustGenerationalHandlePoolAdd(pool, max_generation)` | Takes a free slot and returns its new handle, or a zeroed handle when the pool is full |
+| `crustGenerationalHandlePoolRenew(pool, handle, max_generation)` | Advances the generation of a live slot and returns a handle with the same index. The handle must be valid (asserted). Occupancy and iteration order stay unchanged |
 | `crustGenerationalHandlePoolRemove(pool, handle)` | Frees the slot. The handle must be valid (asserted) |
 | `crustGenerationalHandlePoolCheck(pool, handle)` | `1` if the handle refers to a live slot with the same generation, `0` for any other handle, even with an index out of range |
 
@@ -183,7 +184,7 @@ crustGenerationalHandlePoolFree(allocator, &pool);
   	return;
   ```
 
-- **Generations wrap.** A slot's generation goes 1, 2, …, `max_generation − 1`, then back to 1. A stale handle is detected as long as its slot hasn't been reused `max_generation − 1` times since. Pass a large value, such as `CRUST_USIZE_MAX`, or the largest value your packed handle format can hold. With `max_generation` of 1 or 2 every generation is 1 and stale handles are never detected.
+- **Generations wrap.** `Add` and `Renew` both advance the slot's generation from 1 through `max_generation − 1`, then back to 1. After `max_generation − 1` advances, a stale handle can pass `Check` again. Pass the same positive limit to both functions. Use a large value, such as `CRUST_USIZE_MAX`, or the largest value your packed handle format can hold. With `max_generation` of 1 or 2 every generation is 1 and stale handles are never detected.
 - **Generation 0 is never valid.** A zeroed `Crust_GenerationalHandle` works as a null handle for `Check`.
 - **Freed slots are reused first**, most recently freed first, which keeps the used part of your arrays compact.
 

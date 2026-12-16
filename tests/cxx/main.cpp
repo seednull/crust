@@ -112,6 +112,8 @@ static int testContainers()
 
 	Crust_GenerationalHandle handle = crustGenerationalHandlePoolAdd(&pool, CRUST_USIZE_MAX);
 	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handle) != 0);
+	handle = crustGenerationalHandlePoolRenew(&pool, handle, CRUST_USIZE_MAX);
+	CRUST_TEST_CHECK(crustGenerationalHandlePoolCheck(&pool, handle) != 0);
 	crustGenerationalHandlePoolRemove(&pool, handle);
 	crustGenerationalHandlePoolFree(allocator, &pool);
 
