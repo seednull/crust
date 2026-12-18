@@ -9,9 +9,9 @@ Header: `<crust/core.h>`, which every other Crust header includes.
 | Macro | Value |
 |---|---|
 | `CRUST_VERSION_MAJOR` | `1` |
-| `CRUST_VERSION_MINOR` | `7` |
+| `CRUST_VERSION_MINOR` | `8` |
 | `CRUST_VERSION_PATCH` | `0` |
-| `CRUST_VERSION` | `"1.7.0"` |
+| `CRUST_VERSION` | `"1.8.0"` |
 
 ## Detection macros
 

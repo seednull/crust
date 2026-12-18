@@ -56,7 +56,7 @@ include(FetchContent)
 
 FetchContent_Declare(crust
 	GIT_REPOSITORY https://github.com/seednull/crust.git
-	GIT_TAG v1.7.0
+	GIT_TAG v1.8.0
 )
 FetchContent_MakeAvailable(crust)
 
