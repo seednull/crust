@@ -29,9 +29,11 @@ static CRUST_INLINE void *crustAllocatorAlloc(Crust_Allocator allocator, usize s
 	CRUST_ASSERT(allocator.vtbl != CRUST_NULL);
 	CRUST_ASSERT(allocator.vtbl->alloc != CRUST_NULL);
 
-	CRUST_ASSERT(size > 0);
 	CRUST_ASSERT(alignment > 0);
 	CRUST_ASSERT(crustIsPow2USize(alignment));
+
+	if (size == 0)
+		return CRUST_NULL;
 
 	return allocator.vtbl->alloc(allocator.context, size, alignment);
 }

@@ -11,6 +11,7 @@
 
 ### Changed
 
+- `crustAllocatorAlloc` and `crustArenaAlloc` now return `CRUST_NULL` for `size == 0` in both debug and release builds.
 - `Crust_GenerationalHandlePool` marks free slots with generation 0 and uses three allocations instead of four. Removing `masks` and `free_tail` changes the struct layout, so rebuild code that includes `<crust/pool.h>`.
 - Allocating or staging a block larger than the heap no longer triggers a debug assertion.
 - `crustHeapFree` is renamed to `crustHeapFreeAlloc`, so freeing an allocation doesn't read like freeing memory or a node pool.

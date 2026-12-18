@@ -37,7 +37,7 @@ Use the wrappers rather than the vtable:
 
 | Function | Behavior |
 |---|---|
-| `crustAllocatorAlloc(allocator, size, alignment)` | Returns the block or `CRUST_NULL`. `size > 0`, `alignment` a power of two (asserted) |
+| `crustAllocatorAlloc(allocator, size, alignment)` | Returns the block, or `CRUST_NULL` if `size == 0` or allocation fails. `alignment` must be a power of two (asserted) |
 | `crustAllocatorRealloc(allocator, ptr, old_size, new_size, alignment)` | With `ptr == CRUST_NULL` it allocates; with `new_size == 0` it frees and returns `CRUST_NULL`; otherwise resizes. On failure it returns `CRUST_NULL` and **the old block stays valid** |
 | `crustAllocatorFree(allocator, ptr, size, alignment)` | Frees; `CRUST_NULL` is ignored |
 
@@ -95,7 +95,7 @@ crustArenaReset(&arena);
 | Function | Behavior |
 |---|---|
 | `crustArenaAttach(memory, capacity)` | Wraps memory you own. Crust never frees it |
-| `crustArenaAlloc(arena, size, alignment)` | Aligns the current position to `alignment` (the real address, not the offset), reserves `size` bytes, or returns `CRUST_NULL` when they don't fit |
+| `crustArenaAlloc(arena, size, alignment)` | Aligns the current position to `alignment` (the real address, not the offset) and reserves `size` bytes. If `size == 0` or the block won't fit, returns `CRUST_NULL` without changing `arena.size` |
 | `crustArenaReset(arena)` | Makes all memory available again. Every pointer handed out before becomes invalid |
 
 `arena.size` is the number of bytes used, including alignment padding, and `arena.capacity` the total.

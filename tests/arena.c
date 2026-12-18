@@ -29,6 +29,35 @@ static int testAlloc(void)
 	return 0;
 }
 
+static void *countAlloc(void *context, usize size, usize alignment)
+{
+	CRUST_UNUSED(size);
+	CRUST_UNUSED(alignment);
+	(*(usize *)context)++;
+	return CRUST_NULL;
+}
+
+static int testZeroSize(void)
+{
+	static const Crust_AllocatorVtbl vtbl = { countAlloc, CRUST_NULL, CRUST_NULL };
+	usize calls = 0;
+	Crust_Allocator allocator = { &calls, &vtbl };
+
+	CRUST_TEST_CHECK(crustAllocatorAlloc(allocator, 0, 16) == CRUST_NULL);
+	CRUST_TEST_CHECK(calls == 0);
+
+	static CRUST_ALIGNAS(64) u8 memory[CAPACITY];
+	Crust_Arena arena = crustArenaAttach(memory, CAPACITY);
+
+	CRUST_TEST_CHECK(crustArenaAlloc(&arena, 0, 16) == CRUST_NULL);
+	CRUST_TEST_CHECK(arena.size == 0);
+	CRUST_TEST_REQUIRE(crustArenaAlloc(&arena, 1, 1) == memory);
+	CRUST_TEST_CHECK(crustArenaAlloc(&arena, 0, 16) == CRUST_NULL);
+	CRUST_TEST_CHECK(arena.size == 1);
+
+	return 0;
+}
+
 static int testReset(void)
 {
 	static CRUST_ALIGNAS(64) u8 memory[CAPACITY];
@@ -147,6 +176,13 @@ static int testFuzz(void)
 
 			u8 *ptr = (u8 *)crustArenaAlloc(&arena, size, alignment);
 
+			if (size == 0)
+			{
+				CRUST_TEST_REQUIRE(ptr == CRUST_NULL);
+				CRUST_TEST_REQUIRE(memory + arena.size == end);
+				continue;
+			}
+
 			if (ptr == CRUST_NULL)
 			{
 				usize aligned_offset = crustAlignUpUSize((usize)end, alignment) - (usize)memory;
@@ -173,6 +209,7 @@ static int testFuzz(void)
 int main(void)
 {
 	CRUST_TEST_RUN(testAlloc);
+	CRUST_TEST_RUN(testZeroSize);
 	CRUST_TEST_RUN(testReset);
 	CRUST_TEST_RUN(testAllocator);
 	CRUST_TEST_RUN(testAlignmentBeyondCapacity);

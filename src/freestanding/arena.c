@@ -30,6 +30,9 @@ CRUST_APIENTRY void *crustArenaAlloc(Crust_Arena *arena, usize size, usize align
 	CRUST_ASSERT(alignment > 0);
 	CRUST_ASSERT(crustIsPow2USize(alignment));
 
+	if (size == 0)
+		return CRUST_NULL;
+
 	u8 *base = (u8 *)arena->memory;
 	usize address = (usize)(base + arena->size);
 	usize padding = crustAlignUpUSize(address, alignment) - address;
