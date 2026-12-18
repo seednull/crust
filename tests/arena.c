@@ -44,6 +44,8 @@ static int testZeroSize(void)
 	Crust_Allocator allocator = { &calls, &vtbl };
 
 	CRUST_TEST_CHECK(crustAllocatorAlloc(allocator, 0, 16) == CRUST_NULL);
+	CRUST_TEST_CHECK(crustAllocatorAllocZeroed(allocator, 0, 16) == CRUST_NULL);
+	CRUST_TEST_CHECK(crustAllocArrayZeroed(allocator, u32, 0) == CRUST_NULL);
 	CRUST_TEST_CHECK(calls == 0);
 
 	static CRUST_ALIGNAS(64) u8 memory[CAPACITY];
@@ -54,6 +56,39 @@ static int testZeroSize(void)
 	CRUST_TEST_REQUIRE(crustArenaAlloc(&arena, 1, 1) == memory);
 	CRUST_TEST_CHECK(crustArenaAlloc(&arena, 0, 16) == CRUST_NULL);
 	CRUST_TEST_CHECK(arena.size == 1);
+
+	return 0;
+}
+
+static int testAllocZeroed(void)
+{
+	static CRUST_ALIGNAS(64) u8 memory[CAPACITY];
+	memset(memory, 0xa5, sizeof(memory));
+	Crust_Arena arena = crustArenaAttach(memory, CAPACITY);
+	Crust_Allocator allocator = crustArenaAllocatorInit(&arena);
+
+	CRUST_TEST_REQUIRE(crustArenaAlloc(&arena, 1, 1) == memory);
+	u32 *value = crustAllocZeroed(allocator, u32);
+	CRUST_TEST_CHECK((u8 *)value == memory + 4);
+	CRUST_TEST_CHECK(arena.size == 8);
+
+	CRUST_TEST_CHECK(crustAllocatorAllocZeroed(allocator, 3, 16) == memory + 16);
+	CRUST_TEST_CHECK(arena.size == 19);
+
+	usize count = 3;
+	u32 *array = crustAllocArrayZeroed(allocator, u32, count++);
+	CRUST_TEST_CHECK(count == 4);
+	CRUST_TEST_CHECK((u8 *)array == memory + 20);
+	CRUST_TEST_CHECK(arena.size == 32);
+
+	CRUST_TEST_CHECK(crustAllocArrayZeroed(allocator, u8, CAPACITY) == CRUST_NULL);
+	CRUST_TEST_CHECK(arena.size == 32);
+
+	for (usize i = 0; i < CAPACITY; ++i)
+	{
+		int zeroed = (i >= 4 && i < 8) || (i >= 16 && i < 19) || (i >= 20 && i < 32);
+		CRUST_TEST_CHECK(memory[i] == (zeroed ? 0 : 0xa5));
+	}
 
 	return 0;
 }
@@ -210,6 +245,7 @@ int main(void)
 {
 	CRUST_TEST_RUN(testAlloc);
 	CRUST_TEST_RUN(testZeroSize);
+	CRUST_TEST_RUN(testAllocZeroed);
 	CRUST_TEST_RUN(testReset);
 	CRUST_TEST_RUN(testAllocator);
 	CRUST_TEST_RUN(testAlignmentBeyondCapacity);

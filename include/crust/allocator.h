@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core.h"
+#include "memory.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,6 +36,16 @@ static CRUST_INLINE void *crustAllocatorAlloc(Crust_Allocator allocator, usize s
 		return CRUST_NULL;
 
 	return allocator.vtbl->alloc(allocator.context, size, alignment);
+}
+
+static CRUST_INLINE void *crustAllocatorAllocZeroed(Crust_Allocator allocator, usize size, usize alignment)
+{
+	void *ptr = crustAllocatorAlloc(allocator, size, alignment);
+
+	if (ptr != CRUST_NULL)
+		crustMemset(ptr, 0, size);
+
+	return ptr;
 }
 
 static CRUST_INLINE void *crustAllocatorRealloc(Crust_Allocator allocator, void *ptr, usize old_size, usize new_size, usize alignment)
@@ -112,6 +122,18 @@ static CRUST_INLINE usize crustAllocatorSizeAdd(usize a, usize b)
 
 #define crustAllocArray(allocator, T, count)                         \
 	((T *)crustAllocatorAlloc(                                       \
+		(allocator),                                                 \
+		crustAllocatorSizeMul(sizeof(T), (count)),                   \
+		CRUST_ALIGNOF(T)))
+
+#define crustAllocZeroed(allocator, T)                               \
+	((T *)crustAllocatorAllocZeroed(                                 \
+		(allocator),                                                 \
+		sizeof(T),                                                   \
+		CRUST_ALIGNOF(T)))
+
+#define crustAllocArrayZeroed(allocator, T, count)                   \
+	((T *)crustAllocatorAllocZeroed(                                 \
 		(allocator),                                                 \
 		crustAllocatorSizeMul(sizeof(T), (count)),                   \
 		CRUST_ALIGNOF(T)))

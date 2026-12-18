@@ -20,7 +20,7 @@ Versions follow semantic versioning: the API changes incompatibly only with a ne
 | Atomics and locks | 32-bit, 64-bit and `usize` atomics with explicit memory orders, `Crust_SpinLock`, `Crust_RwLock` | `atomic.h`, `lock.h` |
 | SIMD | `Crust_Simd128` on SSE4.2, NEON and WebAssembly SIMD with a bit-exact scalar fallback: integer and float arithmetic, comparisons, masks, conversions, swizzles | `simd.h` |
 | Math | `Crust_Vec2`, `Crust_Vec3`, `Crust_Vec4`, `Crust_Quat` (with `slerp`/`nlerp`), `Crust_Transform` | `vec.h`, `quat.h`, `transform.h` |
-| Memory | `Crust_Allocator` interface, system and arena allocators, typed allocation macros | `allocator.h`, `arena.h`, `memory.h` |
+| Memory | `Crust_Allocator` interface, system and arena allocators, typed allocation macros with optional zeroing | `allocator.h`, `arena.h`, `memory.h` |
 | Buffers | `Crust_RingBuffer`, `Crust_BipBuffer`, `Crust_Stack`, `Crust_Deque` and the lock-free single-producer/single-consumer `Crust_SpscRingBuffer`, `Crust_SpscBipBuffer` | `ring.h`, `bip.h`, `stack.h`, `deque.h` |
 | Containers | `Crust_HashIndexMap` (open addressing, user-defined key operations), `Crust_GenerationalHandlePool` | `hash.h`, `pool.h` |
 | Offset heap | `Crust_Heap`: a TLSF-style allocator that hands out offsets instead of pointers, meant for sub-allocating GPU memory | `heap.h` |

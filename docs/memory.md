@@ -38,6 +38,7 @@ Use the wrappers rather than the vtable:
 | Function | Behavior |
 |---|---|
 | `crustAllocatorAlloc(allocator, size, alignment)` | Returns the block, or `CRUST_NULL` if `size == 0` or allocation fails. `alignment` must be a power of two (asserted) |
+| `crustAllocatorAllocZeroed(allocator, size, alignment)` | Returns a zero-filled block, or `CRUST_NULL` if `size == 0` or allocation fails |
 | `crustAllocatorRealloc(allocator, ptr, old_size, new_size, alignment)` | With `ptr == CRUST_NULL` it allocates; with `new_size == 0` it frees and returns `CRUST_NULL`; otherwise resizes. On failure it returns `CRUST_NULL` and **the old block stays valid** |
 | `crustAllocatorFree(allocator, ptr, size, alignment)` | Frees; `CRUST_NULL` is ignored |
 

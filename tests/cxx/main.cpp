@@ -88,8 +88,17 @@ static int testBuffers()
 	Crust_Allocator allocator = crustArenaAllocatorInit(&arena);
 	u64 *number = crustAlloc(allocator, u64);
 	CRUST_TEST_REQUIRE(number != CRUST_NULL);
-	crustMemset(number, 0, sizeof(*number));
+	crustMemset(arena.memory, 0xff, arena.capacity);
+	CRUST_TEST_CHECK(*number == CRUST_U64_MAX);
+
+	crustArenaReset(&arena);
+	number = crustAllocZeroed(allocator, u64);
+	CRUST_TEST_REQUIRE(number != CRUST_NULL);
 	CRUST_TEST_CHECK(*number == 0);
+
+	u32 *values = crustAllocArrayZeroed(allocator, u32, 2);
+	CRUST_TEST_REQUIRE(values != CRUST_NULL);
+	CRUST_TEST_CHECK(values[0] == 0 && values[1] == 0);
 
 	return 0;
 }

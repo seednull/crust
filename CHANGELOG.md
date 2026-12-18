@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `crustAllocatorAllocZeroed`, `crustAllocZeroed` and `crustAllocArrayZeroed` set every byte of the allocated block to zero. They return `CRUST_NULL` for zero-size requests and allocation failures.
+
 ## 1.8.0 - 2026-12-19
 
 ### Added
